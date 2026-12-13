@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Monitoring Stabling Armada</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+    body { background-color: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; padding: 20px 28px; overflow: hidden; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #334155; margin-bottom: 18px; }
+    .title-area h1 { font-size: 28px; font-weight: bold; color: #ffffff; }
+    .title-area p { font-size: 15px; color: #94a3b8; margin-top: 4px; }
+    .summary-cards { display: flex; gap: 16px; }
+    .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 22px; text-align: center; min-width: 140px; }
+    .card .label { font-size: 13px; text-transform: uppercase; color: #94a3b8; }
+    .card .value { font-size: 30px; font-weight: bold; margin-top: 2px; color: #38bdf8; }
+    .card.depo .value { color: #fbbf24; }
+    .card.emplasemen .value { color: #34d399; }
+    .table-wrapper { flex: 1; background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead th { background-color: #020617; color: #e2e8f0; font-size: 16px; text-transform: uppercase; padding: 16px 20px; border-bottom: 2px solid #334155; }
+    tbody tr { border-bottom: 1px solid #334155; font-size: 19px; }
+    tbody tr:nth-child(even) { background-color: #162032; }
+    tbody td { padding: 15px 20px; }
+    .sarana-code { font-weight: bold; font-size: 21px; color: #ffffff; }
+    .jalur-text { font-weight: bold; color: #7dd3fc; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 6px; font-size: 16px; font-weight: bold; text-transform: uppercase; }
+    .status-siap { background-color: #14532d; color: #4ade80; border: 1px solid #22c55e; }
+    .status-rawat { background-color: #713f12; color: #facc15; border: 1px solid #eab308; }
+    .status-gangguan { background-color: #7f1d1d; color: #f87171; border: 1px solid #ef4444; }
+    .status-default { background-color: #334155; color: #cbd5e1; border: 1px solid #64748b; }
+    .footer { display: flex; justify-content: space-between; padding-top: 12px; font-size: 14px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-area">
+      <h1>MONITORING POSISI STABLING ARMADA</h1>
+      <p>Sinkronisasi Terakhir: <strong id="last-sync">Memuat data...</strong></p>
+    </div>
+    <div class="summary-cards">
+      <div class="card"><div class="label">Total Sarana</div><div class="value" id="sum-total">0</div></div>
+      <div class="card emplasemen"><div class="label">Emplasemen</div><div class="value" id="sum-emplasemen">0</div></div>
+      <div class="card depo"><div class="label">Depo</div><div class="value" id="sum-depo">0</div></div>
+    </div>
+  </div>
+
+  <div class="table-wrapper" id="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;">No</th>
+          <th style="width: 17%;">Tanggal</th>
+          <th style="width: 22%;">Nomor Sarana</th>
+          <th style="width: 20%;">Status</th>
+          <th style="width: 20%;">Posisi Jalur</th>
+          <th style="width: 16%;">Depo Induk</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr><td colspan="6" style="text-align:center; padding:40px;">Mengambil data stabling terbaru...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div>Auto-refresh data setiap 30 detik</div>
+    <div id="clock"></div>
+  </div>
+
+  <script>
+    var API_URL = "https://script.google.com/macros/s/AKfycbxbir50lHVIBZKPFPQWZ1jN2G2nMvJn9UgqS9Mub5vL4mDkDONSiP0CxXpLXsrb151QTQ/exec";
+
+    function updateClock() {
+      var now = new Date();
+      document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID') + ' WIB';
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function getStatusClass(statusText) {
+      var s = (statusText || '').toLowerCase();
+      if (s.indexOf('siap') !== -1 || s.indexOf('so') !== -1 || s.indexOf('baik') !== -1) return 'status-siap';
+      if (s.indexOf('rawat') !== -1 || s.indexOf('tso') !== -1 || s.indexOf('cuci') !== -1) return 'status-rawat';
+      if (s.indexOf('gangguan') !== -1 || s.indexOf('rusak') !== -1) return 'status-gangguan';
+      return 'status-default';
+    }
+
+    function renderData(res) {
+      if (!res || res.status !== 'success') return;
+
+      document.getElementById('last-sync').innerText = res.lastSync;
+      document.getElementById('sum-total').innerText = res.summary.total;
+      document.getElementById('sum-emplasemen').innerText = res.summary.emplasemen;
+      document.getElementById('sum-depo').innerText = res.summary.depo;
+
+      var tbody = document.getElementById('table-body');
+      if (res.rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:40px;">Tidak ada sarana stabling aktif saat ini.</td></tr>';
+        return;
+      }
+
+      var html = '';
+      for (var i = 0; i < res.rows.length; i++) {
+        var row = res.rows[i];
+        var badgeClass = getStatusClass(row.status);
+        html += '<tr>' +
+          '<td style="color:#94a3b8;">' + (i + 1) + '</td>' +
+          '<td>' + row.tanggal + '</td>' +
+          '<td class="sarana-code">' + row.nomorSarana + '</td>' +
+          '<td><span class="badge ' + badgeClass + '">' + row.status + '</span></td>' +
+          '<td class="jalur-text">' + row.posisiJalur + '</td>' +
+          '<td>' + row.depoInduk + '</td>' +
+        '</tr>';
+      }
+      tbody.innerHTML = html;
+    }
+
+    function fetchStabling() {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", API_URL + "?t=" + new Date().getTime(), true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          try {
+            var json = JSON.parse(xhr.responseText);
+            renderData(json);
+          } catch (e) {
+            console.error("Gagal parse JSON:", e);
+          }
+        }
+      };
+      xhr.send();
+    }
+
+    fetchStabling();
+    setInterval(fetchStabling, 30000);
+  </script>
+</body>
+</html>
