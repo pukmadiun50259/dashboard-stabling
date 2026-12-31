@@ -5,10 +5,11 @@
   <title>Monitoring Stabling & Struktur PUK Madiun</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
-    body { background-color: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; padding: 20px 28px; overflow: hidden; }
+    body { background-color: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* HEADER DARK MODE */
-    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #334155; margin-bottom: 18px; flex-shrink: 0; }
+    /* HEADER & FOOTER (HANYA MUNCUL DI SLIDE 1 STABLING) */
+    .stabling-ui { padding: 20px 28px 0 28px; flex-shrink: 0; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #334155; margin-bottom: 18px; }
     .title-area h1 { font-size: 28px; font-weight: bold; color: #ffffff; text-transform: uppercase; }
     .title-area p { font-size: 15px; color: #94a3b8; margin-top: 4px; }
     .summary-cards { display: flex; gap: 16px; }
@@ -19,11 +20,37 @@
     .card.depo .value { color: #fbbf24; }
     .card.inka .value { color: #c084fc; }
 
-    /* SLIDE CONTAINER */
-    .slide { flex: 1; display: none; flex-direction: column; overflow: hidden; }
-    .slide.active { display: flex; }
+    /* SLIDE CONTAINER (DENGAN TRANSISI FADE LEMBUT) */
+    .slide-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
 
     /* SLIDE 1: TABEL STABLING */
+    #slide-0 { padding: 0 28px; }
     .table-wrapper { flex: 1; background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow-y: auto; }
     .table-wrapper::-webkit-scrollbar { display: none; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -39,52 +66,24 @@
     .status-gangguan { background-color: #7f1d1d; color: #f87171; border: 1px solid #ef4444; }
     .status-default { background-color: #334155; color: #cbd5e1; border: 1px solid #64748b; }
 
-    /* SLIDE 2: STRUKTUR ORGANISASI (SENADA DARK MODE) */
-    .org-board { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
-    .connector-v { width: 3px; height: 14px; background: linear-gradient(to bottom, #38bdf8, #334155); border-radius: 2px; }
-    .org-row-top { display: flex; justify-content: center; width: 100%; }
-    .org-row-mid { display: flex; justify-content: center; gap: 16px; width: 100%; }
-    .org-row-bot { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
-
-    .member-card {
-      background-color: #1e293b; border: 1px solid #334155; border-radius: 12px;
-      padding: 12px 16px; display: flex; align-items: center; gap: 12px;
-      position: relative; overflow: hidden;
+    /* SLIDE 2 & 3: POSTER FULL SCREEN (DENGAN PEREDAM SILAU) */
+    .poster-slide {
+      width: 100%;
+      height: 100%;
+      background-color: #0f172a;
+      justify-content: center;
+      align-items: center;
     }
-    .member-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
-
-    /* Grade 7 (Pimpinan Utama) */
-    .card-g7 { background-color: #020617; border: 2px solid #38bdf8; padding: 16px 28px; min-width: 380px; }
-    .card-g7::before { background-color: #38bdf8; }
-
-    /* Grade 6 (Pengawas - 4 Kolom) */
-    .card-g6 { width: 23.5%; min-width: 240px; }
-    .card-g6::before { background-color: #34d399; }
-
-    /* Grade 5 (Pelaksana - Grid 4 x 2) */
-    .card-g5 { width: 23.5%; min-width: 240px; padding: 10px 14px; }
-    .card-g5::before { background-color: #fbbf24; }
-
-    .avatar-ring {
-      width: 52px; height: 52px; border-radius: 50%; padding: 2px;
-      background: linear-gradient(135deg, #38bdf8, #c084fc); flex-shrink: 0;
+    .poster-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: brightness(0.92) contrast(1.03); /* Meredam silau putih di layar TV */
     }
-    .card-g7 .avatar-ring { width: 68px; height: 68px; }
-    .card-g5 .avatar-ring { width: 46px; height: 46px; }
-    .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #0f172a; }
-
-    .member-info { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
-    .role-badge { font-size: 11px; font-weight: bold; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; width: fit-content; }
-    .card-g7 .role-badge { background-color: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
-    .card-g6 .role-badge { background-color: #14532d; color: #4ade80; }
-    .card-g5 .role-badge { background-color: #713f12; color: #facc15; }
-    .member-name { font-size: 16px; font-weight: bold; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-g7 .member-name { font-size: 21px; }
-    .card-g5 .member-name { font-size: 15px; }
-    .member-nipp { font-size: 12px; color: #94a3b8; }
 
     /* FOOTER */
-    .footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; font-size: 14px; color: #94a3b8; flex-shrink: 0; }
+    .footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px 16px 28px; font-size: 14px; color: #94a3b8; flex-shrink: 0; }
     .slide-controls { display: flex; align-items: center; gap: 16px; }
     .slide-dots { display: flex; gap: 8px; align-items: center; }
     .s-dot { width: 10px; height: 10px; border-radius: 50%; background: #334155; cursor: pointer; }
@@ -93,65 +92,77 @@
 </head>
 <body>
 
-  <div class="header">
-    <div class="title-area">
-      <h1 id="header-title">MONITORING STABLING SARANA</h1>
-      <p>Sinkronisasi Terakhir: <strong id="last-sync" style="color:#38bdf8;">Memuat data...</strong></p>
-    </div>
-    <div class="summary-cards" id="summary-area">
-      <div class="card"><div class="label">Total Sarana</div><div class="value" id="sum-total">0</div></div>
-      <div class="card emplasemen"><div class="label">Emplasemen</div><div class="value" id="sum-emplasemen">0</div></div>
-      <div class="card depo"><div class="label">Depo</div><div class="value" id="sum-depo">0</div></div>
-      <div class="card inka"><div class="label">INKA</div><div class="value" id="sum-inka">0</div></div>
-    </div>
-  </div>
-
-  <!-- SLIDE 1: MONITORING STABLING -->
-  <div class="slide active" id="slide-0">
-    <div class="table-wrapper" id="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 5%;">No</th>
-            <th style="width: 17%;">Tanggal</th>
-            <th style="width: 22%;">Nomor Sarana</th>
-            <th style="width: 20%;">Status</th>
-            <th style="width: 20%;">Posisi Jalur</th>
-            <th style="width: 16%;">Depo Induk</th>
-          </tr>
-        </thead>
-        <tbody id="table-body">
-          <tr><td colspan="6" style="text-align:center; padding:40px;">Mengambil data stabling terbaru...</td></tr>
-        </tbody>
-      </table>
+  <!-- HEADER (Hanya tampil di Slide 1) -->
+  <div class="stabling-ui" id="header-bar">
+    <div class="header">
+      <div class="title-area">
+        <h1>MONITORING STABLING SARANA</h1>
+        <p>Sinkronisasi Terakhir: <strong id="last-sync" style="color:#38bdf8;">Memuat data...</strong></p>
+      </div>
+      <div class="summary-cards">
+        <div class="card"><div class="label">Total Sarana</div><div class="value" id="sum-total">0</div></div>
+        <div class="card emplasemen"><div class="label">Emplasemen</div><div class="value" id="sum-emplasemen">0</div></div>
+        <div class="card depo"><div class="label">Depo</div><div class="value" id="sum-depo">0</div></div>
+        <div class="card inka"><div class="label">INKA</div><div class="value" id="sum-inka">0</div></div>
+      </div>
     </div>
   </div>
 
-  <!-- SLIDE 2: STRUKTUR ORGANISASI -->
-  <div class="slide" id="slide-1">
-    <div class="org-board">
-      <div class="org-row-top" id="row-grade-7"></div>
-      <div class="connector-v"></div>
-      <div class="org-row-mid" id="row-grade-6"></div>
-      <div class="connector-v"></div>
-      <div class="org-row-bot" id="row-grade-5"></div>
+  <div class="slide-viewport">
+
+    <!-- SLIDE 1: MONITORING STABLING -->
+    <div class="slide active" id="slide-0">
+      <div class="table-wrapper" id="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 5%;">No</th>
+              <th style="width: 17%;">Tanggal</th>
+              <th style="width: 22%;">Nomor Sarana</th>
+              <th style="width: 20%;">Status</th>
+              <th style="width: 20%;">Posisi Jalur</th>
+              <th style="width: 16%;">Depo Induk</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="6" style="text-align:center; padding:40px;">Mengambil data stabling terbaru...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
+
+    <!-- SLIDE 2: POSTER PUK MADIUN & PENGAWAS -->
+    <div class="slide poster-slide" id="slide-1">
+      <img src="Puk_Pengawas.jpeg" alt="Struktur PUK Madiun dan Pengawas Schowing">
+    </div>
+
+    <!-- SLIDE 3: POSTER PELAKSANA SCHOWING -->
+    <div class="slide poster-slide" id="slide-2">
+      <img src="Pelaksana.jpeg" alt="Pelaksana Schowing">
+    </div>
+
   </div>
 
-  <div class="footer">
+  <!-- FOOTER (Tetap muncul tipis atau bisa di-klik titiknya untuk pindah manual) -->
+  <div class="footer" id="footer-bar">
     <div>Auto-refresh data setiap 30 detik</div>
     <div class="slide-controls">
       <div class="slide-dots">
         <span class="s-dot active" id="dot-0" onclick="gantiSlide(0)"></span>
         <span class="s-dot" id="dot-1" onclick="gantiSlide(1)"></span>
+        <span class="s-dot" id="dot-2" onclick="gantiSlide(2)"></span>
       </div>
       <div id="clock"></div>
     </div>
   </div>
 
   <script>
-    // TEMPEL URL /exec DARI NEW DEPLOYMENT GAS ANDA DI SINI:
     var API_URL = "https://script.google.com/macros/s/AKfycbxbir50lHVIBZKPFPQWZ1jN2G2nMvJn9UgqS9Mub5vL4mDkDONSiP0CxXpLXsrb151QTQ/exec";
+
+    // Durasi tampil per slide (dalam milidetik)
+    var slideDurations = [25000, 15000, 15000]; // 25 dtk Stabling, 15 dtk PUK, 15 dtk Pelaksana
+    var currentSlide = 0;
+    var slideTimer = null;
 
     function updateClock() {
       var now = new Date();
@@ -198,36 +209,6 @@
       tbody.innerHTML = html;
     }
 
-    function renderStruktur(list) {
-      if (!list || list.length === 0) return;
-      var htmlG7 = '', htmlG6 = '', htmlG5 = '';
-
-      for (var i = 0; i < list.length; i++) {
-        var p = list[i];
-        var bgCol = p.grade === '7' ? '0284c7' : (p.grade === '6' ? '10b981' : 'd97706');
-        var fotoUrl = p.foto || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(p.nama) + '&background=' + bgCol + '&color=fff&size=150');
-        var cardClass = p.grade === '7' ? 'card-g7' : (p.grade === '6' ? 'card-g6' : 'card-g5');
-
-        var cardHtml =
-          '<div class="member-card ' + cardClass + '">' +
-            '<div class="avatar-ring"><img src="' + fotoUrl + '" alt="' + p.nama + '"></div>' +
-            '<div class="member-info">' +
-              '<span class="role-badge">' + p.jabatan + '</span>' +
-              '<div class="member-name">' + p.nama + '</div>' +
-              '<div class="member-nipp">NIPP. ' + p.nipp + '</div>' +
-            '</div>' +
-          '</div>';
-
-        if (p.grade === '7') htmlG7 += cardHtml;
-        else if (p.grade === '6') htmlG6 += cardHtml;
-        else htmlG5 += cardHtml;
-      }
-
-      document.getElementById('row-grade-7').innerHTML = htmlG7;
-      document.getElementById('row-grade-6').innerHTML = htmlG6;
-      document.getElementById('row-grade-5').innerHTML = htmlG5;
-    }
-
     function fetchAllData() {
       var xhr = new XMLHttpRequest();
       xhr.open("GET", API_URL + "?t=" + new Date().getTime(), true);
@@ -236,13 +217,7 @@
           try {
             var res = JSON.parse(xhr.responseText);
             if (res.status === 'success') {
-              // Kompatibel untuk format JSON baru (res.stabling) maupun lama
-              if (res.stabling) {
-                renderStabling(res.stabling);
-                renderStruktur(res.struktur);
-              } else {
-                renderStabling(res);
-              }
+              renderStabling(res.stabling ? res.stabling : res);
             }
           } catch (e) { console.error("Gagal parse JSON:", e); }
         }
@@ -253,54 +228,51 @@
     fetchAllData();
     setInterval(fetchAllData, 30000);
 
-    var currentSlide = 0;
-    var slideTitles = [
-      "MONITORING STABLING SARANA",
-      "STRUKTUR ORGANISASI PUK MADIUN"
-    ];
+    function jadwalSlideBerikutnya() {
+      clearTimeout(slideTimer);
+      slideTimer = setTimeout(function() {
+        gantiSlide((currentSlide + 1) % 3);
+      }, slideDurations[currentSlide]);
+    }
 
     function gantiSlide(target) {
-      document.getElementById('slide-' + currentSlide).className = 'slide';
-      document.getElementById('dot-' + currentSlide).className = 's-dot';
+      document.getElementById('slide-' + currentSlide).classList.remove('active');
+      document.getElementById('dot-' + currentSlide).classList.remove('active');
       currentSlide = target;
-      document.getElementById('slide-' + currentSlide).className = 'slide active';
-      document.getElementById('dot-' + currentSlide).className = 's-dot active';
-      document.getElementById('header-title').innerText = slideTitles[currentSlide];
-      // Sembunyikan kartu ringkasan stabling saat menampilkan slide struktur
-      document.getElementById('summary-area').style.display = (currentSlide === 0) ? 'flex' : 'none';
+      document.getElementById('slide-' + currentSlide).classList.add('active');
+      document.getElementById('dot-' + currentSlide).classList.add('active');
 
-      // Reset posisi scroll ke baris paling atas setiap kali kembali ke Slide 1 (Stabling)
+      // Sembunyikan header saat poster tampil agar gambar full layar
+      document.getElementById('header-bar').style.display = (currentSlide === 0) ? 'block' : 'none';
+
+      // Reset scroll ke paling atas saat kembali ke Slide 1 (Stabling)
       if (currentSlide === 0) {
         document.getElementById('table-container').scrollTop = 0;
       }
+
+      jadwalSlideBerikutnya();
     }
 
-    setInterval(function() {
-      gantiSlide((currentSlide + 1) % 2);
-    }, 25000);
-// AUTO-SCROLL OTOMATIS UNTUK TABEL STABLING (SLIDE 1)
+    jadwalSlideBerikutnya();
+
+    // AUTO-SCROLL OTOMATIS UNTUK TABEL STABLING (SLIDE 1)
     var tableContainer = document.getElementById('table-container');
     var scrollPaused = false;
 
     setInterval(function() {
-      // Hanya menggulir saat Slide 1 (Stabling) aktif dan tidak sedang jeda
       if (currentSlide !== 0 || scrollPaused) return;
 
-      // Jalankan hanya jika isi tabel melebihi tinggi layar
       if (tableContainer.scrollHeight > tableContainer.clientHeight + 5) {
         tableContainer.scrollTop += 1;
-
-        // Jika sudah mencapai baris paling bawah
         if (tableContainer.scrollTop + tableContainer.clientHeight >= tableContainer.scrollHeight - 2) {
           scrollPaused = true;
-          // Jeda 3 detik di paling bawah, lalu kembali ke paling atas
           setTimeout(function() {
             tableContainer.scrollTop = 0;
             scrollPaused = false;
           }, 3000);
         }
       }
-    }, 45); // Angka makin kecil = scroll makin cepat (45ms sangat halus untuk dibaca di TV)
+    }, 45);
   </script>
 </body>
 </html>
